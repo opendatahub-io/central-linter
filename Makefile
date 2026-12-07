@@ -9,6 +9,7 @@ CONTAINER_MANAGER ?= podman
 
 # Linter configuration
 RUFF_ARGS ?= check . --no-cache
+RUFF_FORMAT_ARGS ?= --check . --no-cache
 RUFF_CONFIG ?=
 
 YAMLLINT_ARGS ?= .
@@ -25,7 +26,7 @@ MARKDOWNLINT_CONFIG ?=
 help:
 	@echo "Available targets:"
 	@echo "  linter-central       - Run all linters (ruff, yamllint, renovate, mr-commit, shellcheck, markdownlint)"
-	@echo "  linter-ruff-check    - Run only ruff check"
+	@echo "  linter-ruff-check    - Run only ruff check and format check"
 	@echo "  linter-yamllint      - Run only yamllint"
 	@echo "  linter-renovate      - Run only renovate-config-validator"
 	@echo "  linter-mr-commit     - Run only MR/commit linter"
@@ -67,6 +68,25 @@ linter-ruff-check:
 		ruff $(RUFF_CONFIG) $(RUFF_ARGS) || (echo "ERROR: Ruff check failed" && exit 1); \
 	fi
 	@echo "Ruff check passed"
+	@echo ""
+	@echo "================================================================================"
+	@echo "Running ruff format --check..."
+	@echo "================================================================================"
+	@if [ -z "$(RUFF_CONFIG)" ]; then \
+		if [ ! -f ".ruff.toml" ] && [ ! -f "ruff.toml" ] && [ ! -f "pyproject.toml" ]; then \
+			if [ -f "$$HOME/.config/ruff.toml" ]; then \
+				echo "Using shared ruff config from container..."; \
+				ruff format $(RUFF_FORMAT_ARGS) --config $$HOME/.config/ruff.toml || echo "WARNING: Ruff format check failed (run 'ruff format --config $$HOME/.config/ruff.toml .' to fix); this does not fail the build"; \
+			else \
+				ruff format $(RUFF_FORMAT_ARGS) || echo "WARNING: Ruff format check failed (run 'ruff format .' to fix); this does not fail the build"; \
+			fi; \
+		else \
+			ruff format $(RUFF_FORMAT_ARGS) || echo "WARNING: Ruff format check failed (run 'ruff format .' to fix); this does not fail the build"; \
+		fi; \
+	else \
+		ruff format $(RUFF_CONFIG) $(RUFF_FORMAT_ARGS) || echo "WARNING: Ruff format check failed (run 'ruff format $(RUFF_CONFIG) .' to fix); this does not fail the build"; \
+	fi
+	@echo "Ruff format check finished (advisory only)"
 	@echo ""
 
 linter-yamllint:

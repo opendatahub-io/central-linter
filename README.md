@@ -42,6 +42,7 @@ make linter-markdownlint
 
 The `linter-central` target executes:
 - `ruff check .`
+- `ruff format --check .` (advisory: warns on unformatted files, does not fail the build)
 - `yamllint .`
 - `renovate-config-validator` (auto-discovers configs, passes if none found)
 - `mr-commit-linter` (validates commit messages and MR titles/descriptions)
@@ -63,6 +64,12 @@ podman run --rm -v $(pwd):/workspace:z -w /workspace \
 # Run ruff check
 podman run --rm -v $(pwd):/workspace:z -w /workspace \
   quay.io/aipcc-cicd/central-linter:latest ruff check .
+
+# Run ruff format check (no files are rewritten)
+# Note: `make linter-ruff-check` only warns on unformatted files; this raw
+# invocation exits non-zero so it can be used in a blocking script if wanted.
+podman run --rm -v $(pwd):/workspace:z -w /workspace \
+  quay.io/aipcc-cicd/central-linter:latest ruff format --check .
 
 # Run yamllint
 podman run --rm -v $(pwd):/workspace:z -w /workspace \
@@ -480,7 +487,7 @@ Run `make help` to see all available targets:
 
 ```
 linter-central       - Run all linters (ruff, yamllint, renovate, mr-commit, shellcheck, markdownlint)
-linter-ruff-check    - Run only ruff check
+linter-ruff-check    - Run only ruff check and format check
 linter-yamllint      - Run only yamllint
 linter-renovate      - Run only renovate-config-validator
 linter-mr-commit     - Run only MR/commit linter
