@@ -22,6 +22,7 @@ from validators.files import (
 # FILE OPERATIONS TESTS
 # ============================================================================
 
+
 class TestFileOperations:
     def test_read_linterignore_file(self, tmp_path):
         linterignore = tmp_path / "linterignore"
@@ -57,10 +58,11 @@ class TestFileOperations:
 # NEWLINE AT EOF VALIDATION TESTS
 # ============================================================================
 
+
 class TestNewlineAtEOF:
     def test_is_binary_file_with_binary(self, tmp_path):
         binary_file = tmp_path / "test.bin"
-        binary_file.write_bytes(b'\x00\x01\x02\x03')
+        binary_file.write_bytes(b"\x00\x01\x02\x03")
         assert is_binary_file(str(binary_file)) is True
 
     def test_is_binary_file_with_text(self, tmp_path):
@@ -88,7 +90,7 @@ class TestNewlineAtEOF:
 
     def test_should_skip_newline_check_binary(self, tmp_path):
         binary_file = tmp_path / "binary.bin"
-        binary_file.write_bytes(b'\x00\x01\x02\x03')
+        binary_file.write_bytes(b"\x00\x01\x02\x03")
         assert should_skip_newline_check(str(binary_file)) is True
 
     def test_should_skip_newline_check_text_file(self, tmp_path):
@@ -96,30 +98,38 @@ class TestNewlineAtEOF:
         text_file.write_text("regular text file\n")
         assert should_skip_newline_check(str(text_file)) is False
 
-    @pytest.mark.parametrize("filename", [
-        "image.svg",
-        "changes.patch",
-        "changes.diff",
-        "server.pem",
-        "server.crt",
-        "id_rsa.pub",
-        "id_rsa.key",
-        "uv.lock",
-        "poetry.lock",
-        "package-lock.json.lock",
-        "IMAGE.SVG",
-        "CERT.PEM",
-    ])
-    def test_should_skip_newline_check_tool_generated_extension(self, tmp_path, filename):
+    @pytest.mark.parametrize(
+        "filename",
+        [
+            "image.svg",
+            "changes.patch",
+            "changes.diff",
+            "server.pem",
+            "server.crt",
+            "id_rsa.pub",
+            "id_rsa.key",
+            "uv.lock",
+            "poetry.lock",
+            "package-lock.json.lock",
+            "IMAGE.SVG",
+            "CERT.PEM",
+        ],
+    )
+    def test_should_skip_newline_check_tool_generated_extension(
+        self, tmp_path, filename
+    ):
         f = tmp_path / filename
         f.write_text("content without newline")
         assert should_skip_newline_check(str(f)) is True
 
-    @pytest.mark.parametrize("filename", [
-        "RPM-GPG-KEY-redhat",
-        "RPM-GPG-KEY-epel-9",
-        "RPM-GPG-KEY-",
-    ])
+    @pytest.mark.parametrize(
+        "filename",
+        [
+            "RPM-GPG-KEY-redhat",
+            "RPM-GPG-KEY-epel-9",
+            "RPM-GPG-KEY-",
+        ],
+    )
     def test_should_skip_newline_check_gpg_key_filename(self, tmp_path, filename):
         f = tmp_path / filename
         f.write_text("-----BEGIN PGP PUBLIC KEY BLOCK-----\n")
@@ -130,8 +140,10 @@ class TestNewlineAtEOF:
         py_file.write_text("print('hello')")
         assert should_skip_newline_check(str(py_file)) is False
 
-    @patch('validators.files.get_commit_modified_files')
-    def test_validate_files_newline_at_eof_skips_tool_generated(self, mock_get_files, tmp_path):
+    @patch("validators.files.get_commit_modified_files")
+    def test_validate_files_newline_at_eof_skips_tool_generated(
+        self, mock_get_files, tmp_path
+    ):
         svg_file = tmp_path / "icon.svg"
         svg_file.write_bytes(b"<svg></svg>")
         patch_file = tmp_path / "fix.patch"
@@ -141,12 +153,18 @@ class TestNewlineAtEOF:
 
         mock_get_files.return_value = [str(svg_file), str(patch_file), str(gpg_key)]
 
-        commit = CommitInfo(commit_id="abc123", title="RHELAI-1234: Test", body="Test\n\nSigned-off-by: Dev")
+        commit = CommitInfo(
+            commit_id="abc123",
+            title="RHELAI-1234: Test",
+            body="Test\n\nSigned-off-by: Dev",
+        )
         result = validate_files_newline_at_eof(commit)
         assert result.success is True
 
-    @patch('validators.files.get_commit_modified_files')
-    def test_validate_files_newline_at_eof_py_still_checked(self, mock_get_files, tmp_path):
+    @patch("validators.files.get_commit_modified_files")
+    def test_validate_files_newline_at_eof_py_still_checked(
+        self, mock_get_files, tmp_path
+    ):
         py_file = tmp_path / "script.py"
         py_file.write_bytes(b"print('hello')")
         svg_file = tmp_path / "icon.svg"
@@ -154,13 +172,17 @@ class TestNewlineAtEOF:
 
         mock_get_files.return_value = [str(py_file), str(svg_file)]
 
-        commit = CommitInfo(commit_id="abc123", title="RHELAI-1234: Test", body="Test\n\nSigned-off-by: Dev")
+        commit = CommitInfo(
+            commit_id="abc123",
+            title="RHELAI-1234: Test",
+            body="Test\n\nSigned-off-by: Dev",
+        )
         result = validate_files_newline_at_eof(commit)
         assert result.success is False
         assert str(py_file) in result.error_message
         assert str(svg_file) not in result.error_message
 
-    @patch('validators.files.get_commit_modified_files')
+    @patch("validators.files.get_commit_modified_files")
     def test_validate_files_newline_at_eof_success(self, mock_get_files, tmp_path):
         file1 = tmp_path / "file1.txt"
         file1.write_text("content\n")
@@ -169,13 +191,19 @@ class TestNewlineAtEOF:
 
         mock_get_files.return_value = [str(file1), str(file2)]
 
-        commit = CommitInfo(commit_id="abc123", title="RHELAI-1234: Test", body="Test\n\nSigned-off-by: Dev")
+        commit = CommitInfo(
+            commit_id="abc123",
+            title="RHELAI-1234: Test",
+            body="Test\n\nSigned-off-by: Dev",
+        )
         result = validate_files_newline_at_eof(commit)
         assert result.success is True
         assert result.error_message is None
 
-    @patch('validators.files.get_commit_modified_files')
-    def test_validate_files_newline_at_eof_missing_newline(self, mock_get_files, tmp_path):
+    @patch("validators.files.get_commit_modified_files")
+    def test_validate_files_newline_at_eof_missing_newline(
+        self, mock_get_files, tmp_path
+    ):
         file1 = tmp_path / "file1.txt"
         file1.write_bytes(b"content without newline")
         file2 = tmp_path / "file2.py"
@@ -183,37 +211,51 @@ class TestNewlineAtEOF:
 
         mock_get_files.return_value = [str(file1), str(file2)]
 
-        commit = CommitInfo(commit_id="abc123", title="RHELAI-1234: Test", body="Test\n\nSigned-off-by: Dev")
+        commit = CommitInfo(
+            commit_id="abc123",
+            title="RHELAI-1234: Test",
+            body="Test\n\nSigned-off-by: Dev",
+        )
         result = validate_files_newline_at_eof(commit)
         assert result.success is False
         assert "do not end with a newline" in result.error_message
         assert str(file1) in result.error_message
         assert str(file2) in result.error_message
 
-    @patch('validators.files.get_commit_modified_files')
+    @patch("validators.files.get_commit_modified_files")
     def test_validate_files_newline_at_eof_empty_file(self, mock_get_files, tmp_path):
         empty_file = tmp_path / "empty.txt"
         empty_file.write_text("")
 
         mock_get_files.return_value = [str(empty_file)]
 
-        commit = CommitInfo(commit_id="abc123", title="RHELAI-1234: Test", body="Test\n\nSigned-off-by: Dev")
+        commit = CommitInfo(
+            commit_id="abc123",
+            title="RHELAI-1234: Test",
+            body="Test\n\nSigned-off-by: Dev",
+        )
         result = validate_files_newline_at_eof(commit)
         assert result.success is True
 
-    @patch('validators.files.get_commit_modified_files')
+    @patch("validators.files.get_commit_modified_files")
     def test_validate_files_newline_at_eof_skips_binary(self, mock_get_files, tmp_path):
         binary_file = tmp_path / "image.png"
-        binary_file.write_bytes(b'\x89PNG\r\n\x1a\n\x00\x00\x00')
+        binary_file.write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00")
 
         mock_get_files.return_value = [str(binary_file)]
 
-        commit = CommitInfo(commit_id="abc123", title="RHELAI-1234: Test", body="Test\n\nSigned-off-by: Dev")
+        commit = CommitInfo(
+            commit_id="abc123",
+            title="RHELAI-1234: Test",
+            body="Test\n\nSigned-off-by: Dev",
+        )
         result = validate_files_newline_at_eof(commit)
         assert result.success is True
 
-    @patch('validators.files.get_commit_modified_files')
-    def test_validate_files_newline_at_eof_skips_symlinks(self, mock_get_files, tmp_path):
+    @patch("validators.files.get_commit_modified_files")
+    def test_validate_files_newline_at_eof_skips_symlinks(
+        self, mock_get_files, tmp_path
+    ):
         real_file = tmp_path / "real.txt"
         real_file.write_bytes(b"content without newline")
         symlink = tmp_path / "link.txt"
@@ -221,34 +263,51 @@ class TestNewlineAtEOF:
 
         mock_get_files.return_value = [str(symlink)]
 
-        commit = CommitInfo(commit_id="abc123", title="RHELAI-1234: Test", body="Test\n\nSigned-off-by: Dev")
+        commit = CommitInfo(
+            commit_id="abc123",
+            title="RHELAI-1234: Test",
+            body="Test\n\nSigned-off-by: Dev",
+        )
         result = validate_files_newline_at_eof(commit)
         assert result.success is True
 
-    @patch('validators.files.get_commit_modified_files')
+    @patch("validators.files.get_commit_modified_files")
     def test_validate_files_newline_at_eof_skips_deleted(self, mock_get_files):
         mock_get_files.return_value = ["/nonexistent/deleted.txt"]
 
-        commit = CommitInfo(commit_id="abc123", title="RHELAI-1234: Test", body="Test\n\nSigned-off-by: Dev")
+        commit = CommitInfo(
+            commit_id="abc123",
+            title="RHELAI-1234: Test",
+            body="Test\n\nSigned-off-by: Dev",
+        )
         result = validate_files_newline_at_eof(commit)
         assert result.success is True
 
-    @patch('validators.files.get_commit_modified_files')
+    @patch("validators.files.get_commit_modified_files")
     def test_validate_files_newline_at_eof_mixed_files(self, mock_get_files, tmp_path):
         good_file = tmp_path / "good.txt"
         good_file.write_text("content\n")
         bad_file = tmp_path / "bad.txt"
         bad_file.write_bytes(b"no newline")
         binary_file = tmp_path / "binary.bin"
-        binary_file.write_bytes(b'\x00\x01\x02')
+        binary_file.write_bytes(b"\x00\x01\x02")
         real_file = tmp_path / "real.txt"
         real_file.write_text("content\n")
         symlink = tmp_path / "link.txt"
         symlink.symlink_to(real_file)
 
-        mock_get_files.return_value = [str(good_file), str(bad_file), str(binary_file), str(symlink)]
+        mock_get_files.return_value = [
+            str(good_file),
+            str(bad_file),
+            str(binary_file),
+            str(symlink),
+        ]
 
-        commit = CommitInfo(commit_id="abc123", title="RHELAI-1234: Test", body="Test\n\nSigned-off-by: Dev")
+        commit = CommitInfo(
+            commit_id="abc123",
+            title="RHELAI-1234: Test",
+            body="Test\n\nSigned-off-by: Dev",
+        )
         result = validate_files_newline_at_eof(commit)
         assert result.success is False
         assert str(bad_file) in result.error_message

@@ -24,13 +24,13 @@ def contains_signed_off_by(body):
 def get_mr_author():
     project_id = os.getenv("CI_PROJECT_ID")
     mr_iid = os.getenv("CI_MERGE_REQUEST_IID")
-    
+
     if not project_id or not mr_iid:
         return None
-    
+
     headers = {"PRIVATE-TOKEN": os.getenv("GITLAB_API_TOKEN")}
     url = f"{os.getenv('CI_API_V4_URL')}/projects/{project_id}/merge_requests/{mr_iid}"
-    
+
     try:
         response = requests.get(url, headers=headers, timeout=30)
         if response.status_code == 200:
@@ -41,7 +41,7 @@ def get_mr_author():
             print(f"API request failed with status {response.status_code}")
     except Exception as e:
         print(f"Warning: Could not fetch MR author: {e}")
-    
+
     return None
 
 
@@ -95,11 +95,15 @@ for commit in commits.splitlines():
 
         linterignorecontents = []
         try:
-            linterignore_path = importlib.resources.files("lint").joinpath("config/linterignore")
-            with linterignore_path.open('r') as file:
+            linterignore_path = importlib.resources.files("lint").joinpath(
+                "config/linterignore"
+            )
+            with linterignore_path.open("r") as file:
                 linterignorecontents = file.read()
         except FileNotFoundError:
-            print(f"ERROR: Unable to find linterignore file from acessing resources in {linterignore_path}")
+            print(
+                f"ERROR: Unable to find linterignore file from acessing resources in {linterignore_path}"
+            )
             sys.exit(1)
         except PermissionError:
             print(f"ERROR: No permission to read file from {linterignore_path}")
@@ -170,7 +174,11 @@ for commit in commits.splitlines():
         sys.exit(1)
 
 # verify that the Merge Request title begins with a Jira ID
-if mrtitle != "local branch" and not JIRA_PATTERN.findall(mrtitle) and not JIRA_INTERNAL.findall(mrtitle):
+if (
+    mrtitle != "local branch"
+    and not JIRA_PATTERN.findall(mrtitle)
+    and not JIRA_INTERNAL.findall(mrtitle)
+):
     error(
         f"ERROR: Merge Request {mrid}: title must begin with a valid Jira ticket (two or more uppercase letters, a dash and a number, e.g. RHAI-21300) or INTERNAL.\n{AIPCCPolicyDocMessage}"
     )

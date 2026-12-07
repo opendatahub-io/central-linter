@@ -5,6 +5,7 @@ jira-ticket-linter's linterignore); config/ is what the container image
 bakes in at /home/linter/.config/ and the make targets fall back to. If
 they drift, local runs and CI enforce different rules.
 """
+
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent

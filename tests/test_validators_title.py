@@ -18,6 +18,7 @@ from validators.title import (
 # PATTERN MATCHING TESTS
 # ============================================================================
 
+
 class TestPatternMatching:
     def test_contains_signed_off_by_present(self):
         text = "Description\n\nSigned-off-by: John Doe <john@example.com>"
@@ -31,19 +32,22 @@ class TestPatternMatching:
         text = "Description\n\nSigned-off-by: John Doe\nReviewed-by: Jane"
         assert contains_signed_off_by(text) is True
 
-    @pytest.mark.parametrize("ticket_id,expected", [
-        ("RHELAI-1234", True),
-        ("RHOAIENG-5678", True),
-        ("AIPCC-999", True),
-        ("INFERENG-123", True),
-        ("RHAIENG-456", True),
-        ("ANYPROJECT-123", True),
-        ("AB-1", True),
-        ("A-123", False),
-        ("invalid-123", False),
-        ("INVALID123", False),
-        ("No ticket here", False),
-    ])
+    @pytest.mark.parametrize(
+        "ticket_id,expected",
+        [
+            ("RHELAI-1234", True),
+            ("RHOAIENG-5678", True),
+            ("AIPCC-999", True),
+            ("INFERENG-123", True),
+            ("RHAIENG-456", True),
+            ("ANYPROJECT-123", True),
+            ("AB-1", True),
+            ("A-123", False),
+            ("invalid-123", False),
+            ("INVALID123", False),
+            ("No ticket here", False),
+        ],
+    )
     def test_has_jira_ticket(self, ticket_id, expected):
         text = f"{ticket_id}: Some commit message"
         assert has_jira_ticket(text) == expected
@@ -58,6 +62,7 @@ class TestPatternMatching:
 # ============================================================================
 # TITLE FORMAT VALIDATION TESTS
 # ============================================================================
+
 
 class TestValidateTitleFormat:
     # Valid formats
@@ -140,13 +145,19 @@ class TestValidateTitleFormat:
     def test_invalid_only_whitespace_description(self):
         result = validate_title_format("RHELAI-1234:    \t  ")
         assert result.success is False
-        assert "multiple spaces" in result.error_message or "must have a description" in result.error_message
+        assert (
+            "multiple spaces" in result.error_message
+            or "must have a description" in result.error_message
+        )
 
     def test_invalid_description_too_short(self):
         result = validate_title_format("RHELAI-1234: Fix")
         assert result.success is False
         assert "description is too short" in result.error_message
-        assert f"at least {MIN_TITLE_DESCRIPTION_LENGTH} characters" in result.error_message
+        assert (
+            f"at least {MIN_TITLE_DESCRIPTION_LENGTH} characters"
+            in result.error_message
+        )
         assert f"at least {MIN_TITLE_DESCRIPTION_WORDS} words" in result.error_message
 
     def test_invalid_description_two_words_short_length(self):
@@ -170,7 +181,9 @@ class TestValidateTitleFormat:
         assert "exactly one space after colon" in result.error_message
 
     def test_valid_multiple_tickets_proper_spacing(self):
-        result = validate_title_format("RHELAI-1, RHOAIENG-2, AIPCC-3: Fix multiple issues")
+        result = validate_title_format(
+            "RHELAI-1, RHOAIENG-2, AIPCC-3: Fix multiple issues"
+        )
         assert result.success is True
 
     def test_invalid_multiple_tickets_mixed_spacing(self):

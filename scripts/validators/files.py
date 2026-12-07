@@ -6,8 +6,11 @@ from pathlib import Path
 from typing import List, Set
 
 from config import (
-    CommitInfo, LINTERIGNORE_PATHS, POLICY_MESSAGE,
-    TOOL_GENERATED_EXTENSIONS, TOOL_GENERATED_FILENAME_PATTERNS,
+    CommitInfo,
+    LINTERIGNORE_PATHS,
+    POLICY_MESSAGE,
+    TOOL_GENERATED_EXTENSIONS,
+    TOOL_GENERATED_FILENAME_PATTERNS,
     ValidationResult,
 )
 from log import logger
@@ -25,9 +28,9 @@ def is_binary_file(file_path: str) -> bool:
         True if file appears to be binary
     """
     try:
-        with open(file_path, 'rb') as f:
+        with open(file_path, "rb") as f:
             chunk = f.read(8192)
-            return b'\0' in chunk
+            return b"\0" in chunk
     except Exception:
         return True  # If we can't read it, treat as binary
 
@@ -104,17 +107,17 @@ def validate_files_newline_at_eof(commit: CommitInfo) -> ValidationResult:
 
         # Check if file ends with newline
         try:
-            with open(file_path, 'rb') as f:
+            with open(file_path, "rb") as f:
                 content = f.read()
                 # Only check non-empty files
-                if len(content) > 0 and not content.endswith(b'\n'):
+                if len(content) > 0 and not content.endswith(b"\n"):
                     errors.append(file_path)
         except Exception as e:
             logger.warning(f"Could not read {file_path}: {e}")
             continue
 
     if errors:
-        files_str = '\n  '.join(errors)
+        files_str = "\n  ".join(errors)
         return ValidationResult.fail(
             f"ERROR [COMMIT {commit.commit_id}]: the following files do not end with a newline:\n"
             f"  {files_str}\n"
@@ -156,12 +159,12 @@ def read_linterignore_file(file_path: Path) -> List[str]:
         List of file patterns/paths (excludes comments and empty lines)
     """
     try:
-        with open(file_path, 'r') as f:
+        with open(file_path, "r") as f:
             content = f.read()
         return [
             line.strip()
             for line in content.splitlines()
-            if line.strip() and not line.strip().startswith('#')
+            if line.strip() and not line.strip().startswith("#")
         ]
     except PermissionError:
         logger.error(f"ERROR: No permission to read file from {file_path}")

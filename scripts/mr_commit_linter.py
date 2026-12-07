@@ -6,6 +6,7 @@ All logic lives in the sibling modules (config, main, validators/, git/, gitlab/
 This file exists solely to provide the `python3 mr_commit_linter.py` invocation used
 by the Makefile in the container image.
 """
+
 import os
 import sys
 

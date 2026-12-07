@@ -3,14 +3,28 @@
 from typing import List, Set
 
 from config import (
-    ALLOWED_EMAIL_DOMAINS, CommitInfo, EMAIL_VALIDATION_ENABLED,
-    POLICY_MESSAGE, REVERT_PATTERN, SOB_EMAIL_PATTERN, ValidationResult,
+    ALLOWED_EMAIL_DOMAINS,
+    CommitInfo,
+    EMAIL_VALIDATION_ENABLED,
+    POLICY_MESSAGE,
+    REVERT_PATTERN,
+    SOB_EMAIL_PATTERN,
+    ValidationResult,
 )
 from log import logger
 from git_utils.commands import get_commit_modified_files
 from git_utils.merge_detection import should_skip_commit_validation
-from validators.files import find_linterignore_file, read_linterignore_file, expand_directory_patterns, validate_files_newline_at_eof
-from validators.title import has_internal_keyword, validate_title_format, contains_signed_off_by
+from validators.files import (
+    find_linterignore_file,
+    read_linterignore_file,
+    expand_directory_patterns,
+    validate_files_newline_at_eof,
+)
+from validators.title import (
+    has_internal_keyword,
+    validate_title_format,
+    contains_signed_off_by,
+)
 
 
 def validate_commit_title(commit: CommitInfo) -> ValidationResult:
@@ -79,6 +93,7 @@ def validate_internal_commit_files(commit: CommitInfo) -> ValidationResult:
 # EMAIL VALIDATION
 # ============================================================================
 
+
 def extract_sob_emails(text: str) -> List[str]:
     """
     Extract email addresses from Signed-off-by lines.
@@ -121,7 +136,7 @@ def format_email_error(context: str, email: str, reason: str) -> str:
         f"ERROR [{context}]: {reason}\n"
         f"Email: {email}\n"
         f"Allowed domains: {domains_str}\n"
-        f'Tip: Configure your git email with: \'git config user.email "name@redhat.com"\'\n'
+        f"Tip: Configure your git email with: 'git config user.email \"name@redhat.com\"'\n"
         f"{POLICY_MESSAGE}"
     )
 

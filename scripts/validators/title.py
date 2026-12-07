@@ -3,8 +3,13 @@
 import re
 
 from config import (
-    JIRA_PATTERN, JIRA_INTERNAL_PATTERN, SIGNED_OFF_BY_PATTERN, REVERT_PATTERN,
-    MIN_TITLE_DESCRIPTION_LENGTH, MIN_TITLE_DESCRIPTION_WORDS, ValidationResult,
+    JIRA_PATTERN,
+    JIRA_INTERNAL_PATTERN,
+    SIGNED_OFF_BY_PATTERN,
+    REVERT_PATTERN,
+    MIN_TITLE_DESCRIPTION_LENGTH,
+    MIN_TITLE_DESCRIPTION_WORDS,
+    ValidationResult,
 )
 
 
@@ -83,14 +88,14 @@ def validate_title_format(title: str) -> ValidationResult:
         )
 
     # Check for colon
-    if ':' not in title:
+    if ":" not in title:
         return ValidationResult.fail(
             "Title must have a colon ':' separating the ticket ID from description\n"
             "Example: 'AIPCC-123: Fix authentication bug'"
         )
 
     # Split on first colon
-    parts = title.split(':', 1)
+    parts = title.split(":", 1)
     if len(parts) != 2:
         return ValidationResult.fail(
             "Title must have exactly one colon separating ticket from description"
@@ -100,7 +105,7 @@ def validate_title_format(title: str) -> ValidationResult:
     description_part = parts[1]
 
     # Check for space before colon (trailing space in ticket_part)
-    if ticket_part.endswith(' '):
+    if ticket_part.endswith(" "):
         return ValidationResult.fail(
             f"Title must not have space before colon\n"
             f"Invalid: '{ticket_part}:...'\n"
@@ -108,7 +113,7 @@ def validate_title_format(title: str) -> ValidationResult:
         )
 
     # Check for proper space after colon
-    if not description_part.startswith(' '):
+    if not description_part.startswith(" "):
         return ValidationResult.fail(
             f"Title must have exactly one space after colon\n"
             f"Invalid: '{ticket_part}:{description_part}'\n"
@@ -116,7 +121,7 @@ def validate_title_format(title: str) -> ValidationResult:
         )
 
     # Check for multiple spaces after colon
-    if description_part.startswith('  '):
+    if description_part.startswith("  "):
         return ValidationResult.fail(
             f"Title must have exactly one space after colon (found multiple spaces)\n"
             f"Invalid: '{ticket_part}:{description_part}'\n"
@@ -124,9 +129,9 @@ def validate_title_format(title: str) -> ValidationResult:
         )
 
     # Check comma-separated tickets have space after comma
-    if ',' in ticket_part:
+    if "," in ticket_part:
         # Check for missing space after comma
-        if ',,' in ticket_part or re.search(r',[A-Z]', ticket_part):
+        if ",," in ticket_part or re.search(r",[A-Z]", ticket_part):
             return ValidationResult.fail(
                 f"Multiple ticket IDs must have space after comma\n"
                 f"Invalid: '{ticket_part}'\n"
@@ -147,7 +152,10 @@ def validate_title_format(title: str) -> ValidationResult:
     description_length = len(description)
     description_words = len(description.split())
 
-    if description_length < MIN_TITLE_DESCRIPTION_LENGTH and description_words < MIN_TITLE_DESCRIPTION_WORDS:
+    if (
+        description_length < MIN_TITLE_DESCRIPTION_LENGTH
+        and description_words < MIN_TITLE_DESCRIPTION_WORDS
+    ):
         return ValidationResult.fail(
             f"Title description is too short ('{description}')\n"
             f"Description must be at least {MIN_TITLE_DESCRIPTION_LENGTH} characters "

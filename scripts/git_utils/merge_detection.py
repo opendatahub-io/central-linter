@@ -18,9 +18,13 @@ def is_merge_commit(commit_id: str) -> bool:
     Returns:
         True if commit has 2+ parents
     """
-    success, output = run_git_command(["git", "rev-list", "--parents", "-n", "1", commit_id])
+    success, output = run_git_command(
+        ["git", "rev-list", "--parents", "-n", "1", commit_id]
+    )
     if not success:
-        logger.warning(f"Failed to check parents for {commit_id}, assuming it's not a merge")
+        logger.warning(
+            f"Failed to check parents for {commit_id}, assuming it's not a merge"
+        )
         return False
 
     # Output format: "commit_sha parent1_sha parent2_sha ..."
@@ -42,7 +46,9 @@ def get_cherry_pick_source(commit: CommitInfo) -> Optional[str]:
         Original commit SHA if this is a cherry-pick, None otherwise
     """
     # Match: (cherry picked from commit abc123...)
-    match = re.search(r'\(cherry picked from commit ([a-f0-9]+)\)', commit.body, re.IGNORECASE)
+    match = re.search(
+        r"\(cherry picked from commit ([a-f0-9]+)\)", commit.body, re.IGNORECASE
+    )
     if match:
         return match.group(1)
     return None

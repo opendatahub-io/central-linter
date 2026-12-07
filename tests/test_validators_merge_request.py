@@ -11,8 +11,12 @@ import pytest
 from unittest.mock import Mock, patch
 
 from config import (
-    CommitInfo, MergeRequestInfo, GitLabConfig, JiraConfig,
-    CLOSING_PHRASE_PATTERN, JIRA_ID_EXTRACT_PATTERN,
+    CommitInfo,
+    MergeRequestInfo,
+    GitLabConfig,
+    JiraConfig,
+    CLOSING_PHRASE_PATTERN,
+    JIRA_ID_EXTRACT_PATTERN,
 )
 from validators.merge_request import (
     validate_mr_title,
@@ -25,27 +29,34 @@ from validators.merge_request import (
 # MERGE REQUEST VALIDATION TESTS
 # ============================================================================
 
+
 class TestMergeRequestValidation:
     def test_validate_mr_title_with_jira(self):
         mr_info = MergeRequestInfo(
-            iid="123", title="RHELAI-1234: Feature implementation",
-            description="Description", author="developer"
+            iid="123",
+            title="RHELAI-1234: Feature implementation",
+            description="Description",
+            author="developer",
         )
         result = validate_mr_title(mr_info)
         assert result.success is True
 
     def test_validate_mr_title_with_internal(self):
         mr_info = MergeRequestInfo(
-            iid="123", title="INTERNAL: Documentation update",
-            description="Description", author="developer"
+            iid="123",
+            title="INTERNAL: Documentation update",
+            description="Description",
+            author="developer",
         )
         result = validate_mr_title(mr_info)
         assert result.success is True
 
     def test_validate_mr_title_invalid(self):
         mr_info = MergeRequestInfo(
-            iid="123", title="Feature implementation",
-            description="Description", author="developer"
+            iid="123",
+            title="Feature implementation",
+            description="Description",
+            author="developer",
         )
         result = validate_mr_title(mr_info)
         assert result.success is False
@@ -53,8 +64,10 @@ class TestMergeRequestValidation:
 
     def test_validate_mr_title_invalid_no_colon(self):
         mr_info = MergeRequestInfo(
-            iid="123", title="RHELAI-1234 Feature implementation",
-            description="Description", author="developer"
+            iid="123",
+            title="RHELAI-1234 Feature implementation",
+            description="Description",
+            author="developer",
         )
         result = validate_mr_title(mr_info)
         assert result.success is False
@@ -62,8 +75,10 @@ class TestMergeRequestValidation:
 
     def test_validate_mr_title_invalid_short_description(self):
         mr_info = MergeRequestInfo(
-            iid="123", title="RHELAI-1234: Fix",
-            description="Description", author="developer"
+            iid="123",
+            title="RHELAI-1234: Fix",
+            description="Description",
+            author="developer",
         )
         result = validate_mr_title(mr_info)
         assert result.success is False
@@ -71,16 +86,20 @@ class TestMergeRequestValidation:
 
     def test_validate_mr_title_revert_with_valid_inner_title(self):
         mr_info = MergeRequestInfo(
-            iid="123", title='Revert "AIPCC-1234: Fix authentication bug"',
-            description="Description", author="developer"
+            iid="123",
+            title='Revert "AIPCC-1234: Fix authentication bug"',
+            description="Description",
+            author="developer",
         )
         result = validate_mr_title(mr_info)
         assert result.success is True
 
     def test_validate_mr_title_revert_with_invalid_inner_title(self):
         mr_info = MergeRequestInfo(
-            iid="123", title='Revert "Fix authentication bug"',
-            description="Description", author="developer"
+            iid="123",
+            title='Revert "Fix authentication bug"',
+            description="Description",
+            author="developer",
         )
         result = validate_mr_title(mr_info)
         assert result.success is False
@@ -88,9 +107,10 @@ class TestMergeRequestValidation:
 
     def test_validate_mr_description_valid(self):
         mr_info = MergeRequestInfo(
-            iid="123", title="RHELAI-1234: Fix",
+            iid="123",
+            title="RHELAI-1234: Fix",
             description="This is a description",
-            author="developer"
+            author="developer",
         )
         result = validate_mr_description(mr_info)
         assert result.success is True
@@ -98,17 +118,17 @@ class TestMergeRequestValidation:
     def test_validate_mr_description_valid_without_sob(self):
         """Signed-off-by is not required in MR descriptions (checked per-commit instead)."""
         mr_info = MergeRequestInfo(
-            iid="123", title="RHELAI-1234: Fix",
+            iid="123",
+            title="RHELAI-1234: Fix",
             description="This is a long description with no sign-off line.",
-            author="developer"
+            author="developer",
         )
         result = validate_mr_description(mr_info)
         assert result.success is True
 
     def test_validate_mr_description_empty(self):
         mr_info = MergeRequestInfo(
-            iid="123", title="RHELAI-1234: Fix",
-            description=None, author="developer"
+            iid="123", title="RHELAI-1234: Fix", description=None, author="developer"
         )
         result = validate_mr_description(mr_info)
         assert result.success is False
@@ -116,8 +136,7 @@ class TestMergeRequestValidation:
 
     def test_validate_mr_description_empty_string(self):
         mr_info = MergeRequestInfo(
-            iid="123", title="RHELAI-1234: Fix",
-            description="", author="developer"
+            iid="123", title="RHELAI-1234: Fix", description="", author="developer"
         )
         result = validate_mr_description(mr_info)
         assert result.success is False
@@ -125,8 +144,10 @@ class TestMergeRequestValidation:
 
     def test_validate_mr_description_whitespace_only(self):
         mr_info = MergeRequestInfo(
-            iid="123", title="RHELAI-1234: Fix",
-            description="   \n  ", author="developer"
+            iid="123",
+            title="RHELAI-1234: Fix",
+            description="   \n  ",
+            author="developer",
         )
         result = validate_mr_description(mr_info)
         assert result.success is False
@@ -136,9 +157,10 @@ class TestMergeRequestValidation:
 class TestIntegrationMR:
     def test_full_mr_validation_success(self):
         mr_info = MergeRequestInfo(
-            iid="123", title="RHELAI-1234: Feature implementation",
+            iid="123",
+            title="RHELAI-1234: Feature implementation",
             description="This MR implements feature X.",
-            author="developer"
+            author="developer",
         )
         assert validate_mr_title(mr_info).success is True
         assert validate_mr_description(mr_info).success is True
@@ -148,26 +170,30 @@ class TestIntegrationMR:
 # CLOSING PHRASE PATTERN TESTS
 # ============================================================================
 
+
 class TestClosingPhrasePattern:
-    @pytest.mark.parametrize("text,expected_ids", [
-        ("Closes AIPCC-100", ["AIPCC-100"]),
-        ("closes AIPCC-100", ["AIPCC-100"]),
-        ("Close AIPCC-100", ["AIPCC-100"]),
-        ("Closed AIPCC-100", ["AIPCC-100"]),
-        ("Closing AIPCC-100", ["AIPCC-100"]),
-        ("Fixes AIPCC-100", ["AIPCC-100"]),
-        ("Fix AIPCC-100", ["AIPCC-100"]),
-        ("Fixed AIPCC-100", ["AIPCC-100"]),
-        ("Fixing AIPCC-100", ["AIPCC-100"]),
-        ("Resolves AIPCC-100", ["AIPCC-100"]),
-        ("Resolve AIPCC-100", ["AIPCC-100"]),
-        ("Resolved AIPCC-100", ["AIPCC-100"]),
-        ("Resolving AIPCC-100", ["AIPCC-100"]),
-        ("Implements AIPCC-100", ["AIPCC-100"]),
-        ("Implement AIPCC-100", ["AIPCC-100"]),
-        ("Implemented AIPCC-100", ["AIPCC-100"]),
-        ("Implementing AIPCC-100", ["AIPCC-100"]),
-    ])
+    @pytest.mark.parametrize(
+        "text,expected_ids",
+        [
+            ("Closes AIPCC-100", ["AIPCC-100"]),
+            ("closes AIPCC-100", ["AIPCC-100"]),
+            ("Close AIPCC-100", ["AIPCC-100"]),
+            ("Closed AIPCC-100", ["AIPCC-100"]),
+            ("Closing AIPCC-100", ["AIPCC-100"]),
+            ("Fixes AIPCC-100", ["AIPCC-100"]),
+            ("Fix AIPCC-100", ["AIPCC-100"]),
+            ("Fixed AIPCC-100", ["AIPCC-100"]),
+            ("Fixing AIPCC-100", ["AIPCC-100"]),
+            ("Resolves AIPCC-100", ["AIPCC-100"]),
+            ("Resolve AIPCC-100", ["AIPCC-100"]),
+            ("Resolved AIPCC-100", ["AIPCC-100"]),
+            ("Resolving AIPCC-100", ["AIPCC-100"]),
+            ("Implements AIPCC-100", ["AIPCC-100"]),
+            ("Implement AIPCC-100", ["AIPCC-100"]),
+            ("Implemented AIPCC-100", ["AIPCC-100"]),
+            ("Implementing AIPCC-100", ["AIPCC-100"]),
+        ],
+    )
     def test_all_keyword_conjugations(self, text, expected_ids):
         matches = CLOSING_PHRASE_PATTERN.findall(text)
         assert len(matches) == 1
@@ -193,7 +219,9 @@ class TestClosingPhrasePattern:
         assert [i.upper() for i in ids] == ["AIPCC-100", "AIPCC-101"]
 
     def test_comma_and_separated_ids(self):
-        matches = CLOSING_PHRASE_PATTERN.findall("Fixed: AIPCC-100, AIPCC-101 and AIPCC-102")
+        matches = CLOSING_PHRASE_PATTERN.findall(
+            "Fixed: AIPCC-100, AIPCC-101 and AIPCC-102"
+        )
         assert len(matches) == 1
         ids = JIRA_ID_EXTRACT_PATTERN.findall(matches[0])
         assert [i.upper() for i in ids] == ["AIPCC-100", "AIPCC-101", "AIPCC-102"]
@@ -223,7 +251,9 @@ class TestClosingPhrasePattern:
         assert len(matches) == 0
 
     def test_three_id_comma_list(self):
-        matches = CLOSING_PHRASE_PATTERN.findall("Closes AIPCC-100, AIPCC-101, AIPCC-102")
+        matches = CLOSING_PHRASE_PATTERN.findall(
+            "Closes AIPCC-100, AIPCC-101, AIPCC-102"
+        )
         assert len(matches) == 1
         ids = JIRA_ID_EXTRACT_PATTERN.findall(matches[0])
         assert [i.upper() for i in ids] == ["AIPCC-100", "AIPCC-101", "AIPCC-102"]
@@ -284,18 +314,22 @@ class TestClosingPhrasePattern:
 # PROTECTED TYPE CLOSURE VALIDATION TESTS
 # ============================================================================
 
+
 class TestValidateNoProtectedTypeClosure:
     def _make_gitlab_config(self):
         return GitLabConfig(
-            project_id='12345', mr_iid='678',
-            api_url='https://gitlab.example.com/api/v4',
-            api_token='gitlab-token', base_sha='main',
+            project_id="12345",
+            mr_iid="678",
+            api_url="https://gitlab.example.com/api/v4",
+            api_token="gitlab-token",
+            base_sha="main",
         )
 
     def _make_jira_config(self):
         return JiraConfig(
-            site_url='https://jira.example.com',
-            username='user@example.com', api_token='jira-token',
+            site_url="https://jira.example.com",
+            username="user@example.com",
+            api_token="jira-token",
         )
 
     def _mock_jira_type(self, mock_get, type_map):
@@ -305,75 +339,89 @@ class TestValidateNoProtectedTypeClosure:
                 if f"/issue/{key}?" in url:
                     resp.status_code = 200
                     resp.json.return_value = {
-                        'fields': {'issuetype': {'name': issue_type}}
+                        "fields": {"issuetype": {"name": issue_type}}
                     }
                     return resp
             resp.status_code = 404
             return resp
+
         mock_get.side_effect = side_effect
 
     # --- Detection tests ---
 
-    @patch('jira.api.requests.get')
-    @patch('validators.merge_request.get_mr_commits_from_api')
-    @patch.dict('os.environ', {
-        'CI_MERGE_REQUEST_TITLE': 'AIPCC-999: Add feature',
-        'CI_MERGE_REQUEST_DESCRIPTION': 'Fixes AIPCC-100',
-    })
+    @patch("jira.api.requests.get")
+    @patch("validators.merge_request.get_mr_commits_from_api")
+    @patch.dict(
+        "os.environ",
+        {
+            "CI_MERGE_REQUEST_TITLE": "AIPCC-999: Add feature",
+            "CI_MERGE_REQUEST_DESCRIPTION": "Fixes AIPCC-100",
+        },
+    )
     def test_epic_in_mr_description(self, mock_commits, mock_get):
         mock_commits.return_value = []
-        self._mock_jira_type(mock_get, {'AIPCC-100': 'Epic'})
+        self._mock_jira_type(mock_get, {"AIPCC-100": "Epic"})
         errors = validate_no_protected_type_closure(
             self._make_gitlab_config(), self._make_jira_config()
         )
         assert len(errors) == 1
-        assert 'AIPCC-100' in errors[0]
-        assert 'Epic' in errors[0]
-        assert 'MR description' in errors[0]
+        assert "AIPCC-100" in errors[0]
+        assert "Epic" in errors[0]
+        assert "MR description" in errors[0]
 
-    @patch('jira.api.requests.get')
-    @patch('validators.merge_request.get_mr_commits_from_api')
-    @patch.dict('os.environ', {
-        'CI_MERGE_REQUEST_TITLE': 'Closes AIPCC-100',
-        'CI_MERGE_REQUEST_DESCRIPTION': 'Description',
-    })
+    @patch("jira.api.requests.get")
+    @patch("validators.merge_request.get_mr_commits_from_api")
+    @patch.dict(
+        "os.environ",
+        {
+            "CI_MERGE_REQUEST_TITLE": "Closes AIPCC-100",
+            "CI_MERGE_REQUEST_DESCRIPTION": "Description",
+        },
+    )
     def test_epic_in_mr_title(self, mock_commits, mock_get):
         mock_commits.return_value = []
-        self._mock_jira_type(mock_get, {'AIPCC-100': 'Epic'})
+        self._mock_jira_type(mock_get, {"AIPCC-100": "Epic"})
         errors = validate_no_protected_type_closure(
             self._make_gitlab_config(), self._make_jira_config()
         )
         assert len(errors) == 1
-        assert 'MR title' in errors[0]
+        assert "MR title" in errors[0]
 
-    @patch('jira.api.requests.get')
-    @patch('validators.merge_request.get_mr_commits_from_api')
-    @patch('validators.merge_request.get_commit_info')
-    @patch.dict('os.environ', {
-        'CI_MERGE_REQUEST_TITLE': 'AIPCC-999: Add feature',
-        'CI_MERGE_REQUEST_DESCRIPTION': 'Description',
-    })
+    @patch("jira.api.requests.get")
+    @patch("validators.merge_request.get_mr_commits_from_api")
+    @patch("validators.merge_request.get_commit_info")
+    @patch.dict(
+        "os.environ",
+        {
+            "CI_MERGE_REQUEST_TITLE": "AIPCC-999: Add feature",
+            "CI_MERGE_REQUEST_DESCRIPTION": "Description",
+        },
+    )
     def test_epic_in_commit_message(self, mock_info, mock_commits, mock_get):
-        mock_commits.return_value = ['abc123']
+        mock_commits.return_value = ["abc123"]
         mock_info.return_value = CommitInfo(
-            commit_id='abc123', title='AIPCC-999: Add feature',
-            body='Resolves AIPCC-100\n\nSigned-off-by: Dev',
+            commit_id="abc123",
+            title="AIPCC-999: Add feature",
+            body="Resolves AIPCC-100\n\nSigned-off-by: Dev",
         )
-        self._mock_jira_type(mock_get, {'AIPCC-100': 'Epic'})
+        self._mock_jira_type(mock_get, {"AIPCC-100": "Epic"})
         errors = validate_no_protected_type_closure(
             self._make_gitlab_config(), self._make_jira_config()
         )
         assert len(errors) == 1
-        assert 'commit message' in errors[0]
+        assert "commit message" in errors[0]
 
     # --- Non-detection tests ---
 
-    @patch('jira.api.requests.get')
-    @patch('validators.merge_request.get_mr_commits_from_api')
-    @patch.dict('os.environ', {
-        'CI_MERGE_REQUEST_TITLE': 'AIPCC-100: Fix the bug',
-        'CI_MERGE_REQUEST_DESCRIPTION': 'Related to AIPCC-100',
-    })
+    @patch("jira.api.requests.get")
+    @patch("validators.merge_request.get_mr_commits_from_api")
+    @patch.dict(
+        "os.environ",
+        {
+            "CI_MERGE_REQUEST_TITLE": "AIPCC-100: Fix the bug",
+            "CI_MERGE_REQUEST_DESCRIPTION": "Related to AIPCC-100",
+        },
+    )
     def test_bare_epic_id_passes(self, mock_commits, mock_get):
         mock_commits.return_value = []
         errors = validate_no_protected_type_closure(
@@ -382,43 +430,52 @@ class TestValidateNoProtectedTypeClosure:
         assert len(errors) == 0
         mock_get.assert_not_called()
 
-    @patch('jira.api.requests.get')
-    @patch('validators.merge_request.get_mr_commits_from_api')
-    @patch.dict('os.environ', {
-        'CI_MERGE_REQUEST_TITLE': 'AIPCC-999: Add feature',
-        'CI_MERGE_REQUEST_DESCRIPTION': 'Fixes AIPCC-200',
-    })
+    @patch("jira.api.requests.get")
+    @patch("validators.merge_request.get_mr_commits_from_api")
+    @patch.dict(
+        "os.environ",
+        {
+            "CI_MERGE_REQUEST_TITLE": "AIPCC-999: Add feature",
+            "CI_MERGE_REQUEST_DESCRIPTION": "Fixes AIPCC-200",
+        },
+    )
     def test_non_epic_with_closing_keyword_passes(self, mock_commits, mock_get):
         mock_commits.return_value = []
-        self._mock_jira_type(mock_get, {'AIPCC-200': 'Story'})
+        self._mock_jira_type(mock_get, {"AIPCC-200": "Story"})
         errors = validate_no_protected_type_closure(
             self._make_gitlab_config(), self._make_jira_config()
         )
         assert len(errors) == 0
 
-    @patch('jira.api.requests.get')
-    @patch('validators.merge_request.get_mr_commits_from_api')
-    @patch.dict('os.environ', {
-        'CI_MERGE_REQUEST_TITLE': 'AIPCC-999: Add feature',
-        'CI_MERGE_REQUEST_DESCRIPTION': 'Closes AIPCC-200, AIPCC-100',
-    })
+    @patch("jira.api.requests.get")
+    @patch("validators.merge_request.get_mr_commits_from_api")
+    @patch.dict(
+        "os.environ",
+        {
+            "CI_MERGE_REQUEST_TITLE": "AIPCC-999: Add feature",
+            "CI_MERGE_REQUEST_DESCRIPTION": "Closes AIPCC-200, AIPCC-100",
+        },
+    )
     def test_mixed_epic_and_non_epic(self, mock_commits, mock_get):
         mock_commits.return_value = []
-        self._mock_jira_type(mock_get, {'AIPCC-200': 'Story', 'AIPCC-100': 'Epic'})
+        self._mock_jira_type(mock_get, {"AIPCC-200": "Story", "AIPCC-100": "Epic"})
         errors = validate_no_protected_type_closure(
             self._make_gitlab_config(), self._make_jira_config()
         )
         assert len(errors) == 1
-        assert 'AIPCC-100' in errors[0]
+        assert "AIPCC-100" in errors[0]
 
     # --- Project key filtering ---
 
-    @patch('jira.api.requests.get')
-    @patch('validators.merge_request.get_mr_commits_from_api')
-    @patch.dict('os.environ', {
-        'CI_MERGE_REQUEST_TITLE': 'AIPCC-999: Add feature',
-        'CI_MERGE_REQUEST_DESCRIPTION': 'Fixes RHELAI-500',
-    })
+    @patch("jira.api.requests.get")
+    @patch("validators.merge_request.get_mr_commits_from_api")
+    @patch.dict(
+        "os.environ",
+        {
+            "CI_MERGE_REQUEST_TITLE": "AIPCC-999: Add feature",
+            "CI_MERGE_REQUEST_DESCRIPTION": "Fixes RHELAI-500",
+        },
+    )
     def test_non_aipcc_ticket_skipped(self, mock_commits, mock_get):
         mock_commits.return_value = []
         errors = validate_no_protected_type_closure(
@@ -429,18 +486,22 @@ class TestValidateNoProtectedTypeClosure:
 
     # --- Cross-boundary safety ---
 
-    @patch('jira.api.requests.get')
-    @patch('validators.merge_request.get_mr_commits_from_api')
-    @patch('validators.merge_request.get_commit_info')
-    @patch.dict('os.environ', {
-        'CI_MERGE_REQUEST_TITLE': 'AIPCC-999: Add feature',
-        'CI_MERGE_REQUEST_DESCRIPTION': 'We need to close',
-    })
+    @patch("jira.api.requests.get")
+    @patch("validators.merge_request.get_mr_commits_from_api")
+    @patch("validators.merge_request.get_commit_info")
+    @patch.dict(
+        "os.environ",
+        {
+            "CI_MERGE_REQUEST_TITLE": "AIPCC-999: Add feature",
+            "CI_MERGE_REQUEST_DESCRIPTION": "We need to close",
+        },
+    )
     def test_no_cross_boundary_false_positive(self, mock_info, mock_commits, mock_get):
-        mock_commits.return_value = ['abc123']
+        mock_commits.return_value = ["abc123"]
         mock_info.return_value = CommitInfo(
-            commit_id='abc123', title='AIPCC-100: Update config',
-            body='Signed-off-by: Dev',
+            commit_id="abc123",
+            title="AIPCC-100: Update config",
+            body="Signed-off-by: Dev",
         )
         errors = validate_no_protected_type_closure(
             self._make_gitlab_config(), self._make_jira_config()
@@ -450,12 +511,15 @@ class TestValidateNoProtectedTypeClosure:
 
     # --- Skip conditions ---
 
-    @patch('validators.merge_request.get_mr_commits_from_api')
-    @patch.dict('os.environ', {
-        'CI_MERGE_REQUEST_TITLE': 'AIPCC-999: Add feature',
-        'CI_MERGE_REQUEST_DESCRIPTION': 'Fixes AIPCC-100',
-        'CI_MERGE_REQUEST_LABELS': 'bug, skip-issue-type-check, urgent',
-    })
+    @patch("validators.merge_request.get_mr_commits_from_api")
+    @patch.dict(
+        "os.environ",
+        {
+            "CI_MERGE_REQUEST_TITLE": "AIPCC-999: Add feature",
+            "CI_MERGE_REQUEST_DESCRIPTION": "Fixes AIPCC-100",
+            "CI_MERGE_REQUEST_LABELS": "bug, skip-issue-type-check, urgent",
+        },
+    )
     def test_skip_with_label(self, mock_commits):
         errors = validate_no_protected_type_closure(
             self._make_gitlab_config(), self._make_jira_config()
@@ -463,33 +527,41 @@ class TestValidateNoProtectedTypeClosure:
         assert len(errors) == 0
         mock_commits.assert_not_called()
 
-    @patch('validators.merge_request.get_mr_commits_from_api')
-    @patch.dict('os.environ', {
-        'CI_MERGE_REQUEST_TITLE': 'AIPCC-999: Add feature',
-        'CI_MERGE_REQUEST_DESCRIPTION': 'Fixes AIPCC-100',
-        'CI_MERGE_REQUEST_LABELS': 'skip-issue-type-check',
-    })
+    @patch("validators.merge_request.get_mr_commits_from_api")
+    @patch.dict(
+        "os.environ",
+        {
+            "CI_MERGE_REQUEST_TITLE": "AIPCC-999: Add feature",
+            "CI_MERGE_REQUEST_DESCRIPTION": "Fixes AIPCC-100",
+            "CI_MERGE_REQUEST_LABELS": "skip-issue-type-check",
+        },
+    )
     def test_skip_with_label_alone(self, mock_commits):
         errors = validate_no_protected_type_closure(
             self._make_gitlab_config(), self._make_jira_config()
         )
         assert len(errors) == 0
 
-    @patch('validators.merge_request.get_mr_commits_from_api')
-    @patch.dict('os.environ', {
-        'CI_MERGE_REQUEST_TITLE': 'AIPCC-999: Add feature',
-        'CI_MERGE_REQUEST_DESCRIPTION': 'Fixes AIPCC-100',
-    })
+    @patch("validators.merge_request.get_mr_commits_from_api")
+    @patch.dict(
+        "os.environ",
+        {
+            "CI_MERGE_REQUEST_TITLE": "AIPCC-999: Add feature",
+            "CI_MERGE_REQUEST_DESCRIPTION": "Fixes AIPCC-100",
+        },
+    )
     def test_skip_with_missing_jira_credentials(self, mock_commits):
         jira_config = JiraConfig(
-            site_url='https://jira.example.com', username=None, api_token=None,
+            site_url="https://jira.example.com",
+            username=None,
+            api_token=None,
         )
         errors = validate_no_protected_type_closure(
             self._make_gitlab_config(), jira_config
         )
         assert len(errors) == 0
 
-    @patch.dict('os.environ', {}, clear=True)
+    @patch.dict("os.environ", {}, clear=True)
     def test_skip_when_running_locally(self):
         errors = validate_no_protected_type_closure(
             self._make_gitlab_config(), self._make_jira_config()
@@ -498,12 +570,15 @@ class TestValidateNoProtectedTypeClosure:
 
     # --- API failure handling ---
 
-    @patch('jira.api.requests.get')
-    @patch('validators.merge_request.get_mr_commits_from_api')
-    @patch.dict('os.environ', {
-        'CI_MERGE_REQUEST_TITLE': 'AIPCC-999: Add feature',
-        'CI_MERGE_REQUEST_DESCRIPTION': 'Fixes AIPCC-100',
-    })
+    @patch("jira.api.requests.get")
+    @patch("validators.merge_request.get_mr_commits_from_api")
+    @patch.dict(
+        "os.environ",
+        {
+            "CI_MERGE_REQUEST_TITLE": "AIPCC-999: Add feature",
+            "CI_MERGE_REQUEST_DESCRIPTION": "Fixes AIPCC-100",
+        },
+    )
     def test_api_failure_skips_check_for_that_id(self, mock_commits, mock_get):
         mock_commits.return_value = []
         mock_response = Mock()
@@ -514,12 +589,15 @@ class TestValidateNoProtectedTypeClosure:
         )
         assert len(errors) == 0
 
-    @patch('jira.api.requests.get')
-    @patch('validators.merge_request.get_mr_commits_from_api')
-    @patch.dict('os.environ', {
-        'CI_MERGE_REQUEST_TITLE': 'AIPCC-999: Add feature',
-        'CI_MERGE_REQUEST_DESCRIPTION': 'Fixes AIPCC-100',
-    })
+    @patch("jira.api.requests.get")
+    @patch("validators.merge_request.get_mr_commits_from_api")
+    @patch.dict(
+        "os.environ",
+        {
+            "CI_MERGE_REQUEST_TITLE": "AIPCC-999: Add feature",
+            "CI_MERGE_REQUEST_DESCRIPTION": "Fixes AIPCC-100",
+        },
+    )
     def test_network_failure_skips_check(self, mock_commits, mock_get):
         mock_commits.return_value = []
         mock_get.side_effect = requests_lib.RequestException("timeout")
@@ -530,15 +608,18 @@ class TestValidateNoProtectedTypeClosure:
 
     # --- Optional colon variant ---
 
-    @patch('jira.api.requests.get')
-    @patch('validators.merge_request.get_mr_commits_from_api')
-    @patch.dict('os.environ', {
-        'CI_MERGE_REQUEST_TITLE': 'AIPCC-999: Add feature',
-        'CI_MERGE_REQUEST_DESCRIPTION': 'Fixes: AIPCC-100',
-    })
+    @patch("jira.api.requests.get")
+    @patch("validators.merge_request.get_mr_commits_from_api")
+    @patch.dict(
+        "os.environ",
+        {
+            "CI_MERGE_REQUEST_TITLE": "AIPCC-999: Add feature",
+            "CI_MERGE_REQUEST_DESCRIPTION": "Fixes: AIPCC-100",
+        },
+    )
     def test_colon_variant_detects_epic(self, mock_commits, mock_get):
         mock_commits.return_value = []
-        self._mock_jira_type(mock_get, {'AIPCC-100': 'Epic'})
+        self._mock_jira_type(mock_get, {"AIPCC-100": "Epic"})
         errors = validate_no_protected_type_closure(
             self._make_gitlab_config(), self._make_jira_config()
         )
@@ -546,22 +627,26 @@ class TestValidateNoProtectedTypeClosure:
 
     # --- Commit fallback to git log ---
 
-    @patch('jira.api.requests.get')
-    @patch('validators.merge_request.get_mr_commits_from_api')
-    @patch('validators.merge_request.get_commits_in_range')
-    @patch('validators.merge_request.get_commit_info')
-    @patch.dict('os.environ', {
-        'CI_MERGE_REQUEST_TITLE': 'AIPCC-999: Add feature',
-        'CI_MERGE_REQUEST_DESCRIPTION': 'Description',
-    })
+    @patch("jira.api.requests.get")
+    @patch("validators.merge_request.get_mr_commits_from_api")
+    @patch("validators.merge_request.get_commits_in_range")
+    @patch("validators.merge_request.get_commit_info")
+    @patch.dict(
+        "os.environ",
+        {
+            "CI_MERGE_REQUEST_TITLE": "AIPCC-999: Add feature",
+            "CI_MERGE_REQUEST_DESCRIPTION": "Description",
+        },
+    )
     def test_fallback_to_git_log(self, mock_info, mock_range, mock_commits, mock_get):
         mock_commits.return_value = None
-        mock_range.return_value = ['abc123 AIPCC-999: Add feature']
+        mock_range.return_value = ["abc123 AIPCC-999: Add feature"]
         mock_info.return_value = CommitInfo(
-            commit_id='abc123', title='AIPCC-999: Add feature',
-            body='Implements AIPCC-100\n\nSigned-off-by: Dev',
+            commit_id="abc123",
+            title="AIPCC-999: Add feature",
+            body="Implements AIPCC-100\n\nSigned-off-by: Dev",
         )
-        self._mock_jira_type(mock_get, {'AIPCC-100': 'Epic'})
+        self._mock_jira_type(mock_get, {"AIPCC-100": "Epic"})
         errors = validate_no_protected_type_closure(
             self._make_gitlab_config(), self._make_jira_config()
         )
@@ -570,41 +655,48 @@ class TestValidateNoProtectedTypeClosure:
 
     # --- Error message content ---
 
-    @patch('jira.api.requests.get')
-    @patch('validators.merge_request.get_mr_commits_from_api')
-    @patch.dict('os.environ', {
-        'CI_MERGE_REQUEST_TITLE': 'AIPCC-999: Add feature',
-        'CI_MERGE_REQUEST_DESCRIPTION': 'Fixes AIPCC-100',
-    })
+    @patch("jira.api.requests.get")
+    @patch("validators.merge_request.get_mr_commits_from_api")
+    @patch.dict(
+        "os.environ",
+        {
+            "CI_MERGE_REQUEST_TITLE": "AIPCC-999: Add feature",
+            "CI_MERGE_REQUEST_DESCRIPTION": "Fixes AIPCC-100",
+        },
+    )
     def test_error_message_content(self, mock_commits, mock_get):
         mock_commits.return_value = []
-        self._mock_jira_type(mock_get, {'AIPCC-100': 'Epic'})
+        self._mock_jira_type(mock_get, {"AIPCC-100": "Epic"})
         errors = validate_no_protected_type_closure(
             self._make_gitlab_config(), self._make_jira_config()
         )
         assert len(errors) == 1
-        assert 'AIPCC-100' in errors[0]
-        assert 'Epic' in errors[0]
-        assert 'auto-transition' in errors[0]
-        assert 'skip-issue-type-check' in errors[0]
-        assert 'Related to' in errors[0] or 'Ref' in errors[0]
+        assert "AIPCC-100" in errors[0]
+        assert "Epic" in errors[0]
+        assert "auto-transition" in errors[0]
+        assert "skip-issue-type-check" in errors[0]
+        assert "Related to" in errors[0] or "Ref" in errors[0]
 
     # --- INTERNAL commit handling ---
 
-    @patch('jira.api.requests.get')
-    @patch('validators.merge_request.get_mr_commits_from_api')
-    @patch('validators.merge_request.get_commit_info')
-    @patch.dict('os.environ', {
-        'CI_MERGE_REQUEST_TITLE': 'INTERNAL: Update docs',
-        'CI_MERGE_REQUEST_DESCRIPTION': 'Description',
-    })
+    @patch("jira.api.requests.get")
+    @patch("validators.merge_request.get_mr_commits_from_api")
+    @patch("validators.merge_request.get_commit_info")
+    @patch.dict(
+        "os.environ",
+        {
+            "CI_MERGE_REQUEST_TITLE": "INTERNAL: Update docs",
+            "CI_MERGE_REQUEST_DESCRIPTION": "Description",
+        },
+    )
     def test_internal_commit_still_checked(self, mock_info, mock_commits, mock_get):
-        mock_commits.return_value = ['abc123']
+        mock_commits.return_value = ["abc123"]
         mock_info.return_value = CommitInfo(
-            commit_id='abc123', title='INTERNAL: Update docs',
-            body='Closes AIPCC-100\n\nSigned-off-by: Dev',
+            commit_id="abc123",
+            title="INTERNAL: Update docs",
+            body="Closes AIPCC-100\n\nSigned-off-by: Dev",
         )
-        self._mock_jira_type(mock_get, {'AIPCC-100': 'Epic'})
+        self._mock_jira_type(mock_get, {"AIPCC-100": "Epic"})
         errors = validate_no_protected_type_closure(
             self._make_gitlab_config(), self._make_jira_config()
         )
