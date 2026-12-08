@@ -76,17 +76,17 @@ linter-ruff-check:
 		if [ ! -f ".ruff.toml" ] && [ ! -f "ruff.toml" ] && [ ! -f "pyproject.toml" ]; then \
 			if [ -f "$$HOME/.config/ruff.toml" ]; then \
 				echo "Using shared ruff config from container..."; \
-				ruff format $(RUFF_FORMAT_ARGS) --config $$HOME/.config/ruff.toml || echo "WARNING: Ruff format check failed (run 'ruff format --config $$HOME/.config/ruff.toml .' to fix); this does not fail the build"; \
+				ruff format $(RUFF_FORMAT_ARGS) --config $$HOME/.config/ruff.toml || (echo "ERROR: Ruff format check failed" && exit 1); \
 			else \
-				ruff format $(RUFF_FORMAT_ARGS) || echo "WARNING: Ruff format check failed (run 'ruff format .' to fix); this does not fail the build"; \
+				ruff format $(RUFF_FORMAT_ARGS) || (echo "ERROR: Ruff format check failed" && exit 1); \
 			fi; \
 		else \
-			ruff format $(RUFF_FORMAT_ARGS) || echo "WARNING: Ruff format check failed (run 'ruff format .' to fix); this does not fail the build"; \
+			ruff format $(RUFF_FORMAT_ARGS) || (echo "ERROR: Ruff format check failed" && exit 1); \
 		fi; \
 	else \
-		ruff format $(RUFF_CONFIG) $(RUFF_FORMAT_ARGS) || echo "WARNING: Ruff format check failed (run 'ruff format $(RUFF_CONFIG) .' to fix); this does not fail the build"; \
+		ruff format $(RUFF_CONFIG) $(RUFF_FORMAT_ARGS) || (echo "ERROR: Ruff format check failed" && exit 1); \
 	fi
-	@echo "Ruff format check finished (advisory only)"
+	@echo "Ruff format check passed"
 	@echo ""
 
 linter-yamllint:

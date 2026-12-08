@@ -42,7 +42,7 @@ make linter-markdownlint
 
 The `linter-central` target executes:
 - `ruff check .`
-- `ruff format --check .` (advisory: warns on unformatted files, does not fail the build)
+- `ruff format --check .` (fails the build on unformatted files)
 - `yamllint .`
 - `renovate-config-validator` (auto-discovers configs, passes if none found)
 - `mr-commit-linter` (validates commit messages and MR titles/descriptions)
@@ -66,8 +66,6 @@ podman run --rm -v $(pwd):/workspace:z -w /workspace \
   quay.io/aipcc-cicd/central-linter:latest ruff check .
 
 # Run ruff format check (no files are rewritten)
-# Note: `make linter-ruff-check` only warns on unformatted files; this raw
-# invocation exits non-zero so it can be used in a blocking script if wanted.
 podman run --rm -v $(pwd):/workspace:z -w /workspace \
   quay.io/aipcc-cicd/central-linter:latest ruff format --check .
 

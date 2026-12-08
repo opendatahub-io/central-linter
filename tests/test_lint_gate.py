@@ -1,15 +1,14 @@
-"""The quality gate must report formatting problems without failing the build.
+"""The quality gate enforces ruff formatting.
 
 RHAI-5758: the format check lives inside `linter-ruff-check` rather than in a
-separate target, so `linter-central` and every CI entry point report it. It is
-advisory on purpose: making it blocking would break every consumer repository
-as soon as they move to a new image tag. A failing `ruff check`, on the other
-hand, must still fail the build.
+separate target, so `linter-central` and every CI entry point report it.
+A failing `ruff format --check`, like a failing `ruff check`, fails the
+build.
 
 The tests that matter run the real Makefile against a stub `ruff`, once per
-configuration branch of the target, so a branch that forgets the warning
-fallback fails its test. The string-level checks only guard wiring that
-cannot be exercised without the container image.
+configuration branch of the target, so a branch that forgets the blocking
+error handling fails its test. The string-level checks only guard wiring
+that cannot be exercised without the container image.
 """
 
 import os
@@ -121,18 +120,17 @@ CONFIG_BRANCHES = {
 
 
 @pytest.mark.parametrize("branch", sorted(CONFIG_BRANCHES))
-def test_format_problems_only_warn(tmp_path, branch):
-    """A failing format check exits 0 with a warning, in every config branch."""
+def test_format_problems_fail_the_build(tmp_path, branch):
+    """A failing format check is blocking, in every config branch."""
     seed, make_variables = CONFIG_BRANCHES[branch]
     env, workspace, home = stub_ruff_env(tmp_path, format_exit=1)
     seed(workspace, home)
 
     result = run_gate(env, workspace, *make_variables)
 
-    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.returncode != 0
     assert "Would reformat: example.py" in result.stdout
-    assert "WARNING: Ruff format check failed" in result.stdout
-    assert "this does not fail the build" in result.stdout
+    assert "ERROR: Ruff format check failed" in result.stdout
 
 
 def test_check_failures_still_fail_the_build(tmp_path):
@@ -146,17 +144,17 @@ def test_check_failures_still_fail_the_build(tmp_path):
     assert "Would reformat" not in result.stdout
 
 
-def test_every_format_invocation_falls_back_to_a_warning():
-    """Catch a new config branch added without the `|| echo "WARNING:"` fallback.
+def test_every_format_invocation_fails_the_build():
+    """Catch a new config branch added without the blocking error handler.
 
     The behavioral tests cover the branches that exist today; this tripwire
-    keeps a future branch from silently making formatting blocking.
+    keeps a future branch from silently downgrading formatting to a warning.
     """
     for line in target_recipe("linter-ruff-check").splitlines():
         if FORMAT_STEP in line:
-            assert '|| echo "WARNING:' in line, (
-                "every ruff format invocation must fall back to a warning, "
-                f"not a build failure: {line.strip()}"
+            assert '|| (echo "ERROR: Ruff format check failed" && exit 1)' in line, (
+                "every ruff format invocation must fail the build, "
+                f"not warn: {line.strip()}"
             )
 
 

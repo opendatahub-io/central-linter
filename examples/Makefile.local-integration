@@ -82,7 +82,7 @@ linter-central: ## Run all linters (ruff, yamllint, renovate-config-validator)
 		RENOVATE_CONFIG="$(RENOVATE_CONFIG)"
 
 .PHONY: linter-ruff
-linter-ruff: ## Run only ruff linter (check plus advisory format check)
+linter-ruff: ## Run only ruff linter (check plus format check)
 	$(LINTER_RUN) make -f /home/linter/Makefile linter-ruff-check \
 		RUFF_CONFIG="$(RUFF_CONFIG)"
 
