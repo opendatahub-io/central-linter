@@ -109,7 +109,7 @@ central-linter/
 **Required:**
 - All linter targets must be declared `.PHONY`
 - `linter-central` must depend on all individual linter targets: `linter-ruff-check linter-yamllint linter-renovate linter-mr-commit`
-- `linter-ruff-check` must run both `ruff check` and `ruff format --check`, both blocking, including the shared-config fallback path (RHAI-5758)
+- `linter-ruff-check` must run both `ruff check` and `ruff format --check`, both blocking by default, including the shared-config fallback path (RHAI-5758); `RUFF_FORMAT_ENFORCE=0` (make or environment variable) downgrades format failures to a warning, and only the explicit value 0 downgrades
 - Config auto-discovery logic: check for local config files first, fall back to `$HOME/.config/` shared configs
 - Error messages must use `echo "ERROR: ..."` pattern
 - Variables must use `?=` for overridability: `RUFF_CONFIG ?=`, `YAMLLINT_CONFIG ?=`, etc.

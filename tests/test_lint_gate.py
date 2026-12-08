@@ -1,14 +1,17 @@
-"""The quality gate enforces ruff formatting.
+"""The quality gate enforces ruff formatting by default.
 
 RHAI-5758: the format check lives inside `linter-ruff-check` rather than in a
 separate target, so `linter-central` and every CI entry point report it.
 A failing `ruff format --check`, like a failing `ruff check`, fails the
-build.
+build. Consumers not ready for that can set RUFF_FORMAT_ENFORCE=0 (make
+variable, or environment variable via their CI) to downgrade format
+failures to a warning; `ruff check` stays blocking either way. Only the
+explicit value 0 downgrades, so an empty or garbage value still enforces.
 
 The tests that matter run the real Makefile against a stub `ruff`, once per
-configuration branch of the target, so a branch that forgets the blocking
-error handling fails its test. The string-level checks only guard wiring
-that cannot be exercised without the container image.
+configuration branch of the target, so a branch that forgets the failure
+handler fails its test. The string-level checks only guard wiring that
+cannot be exercised without the container image.
 """
 
 import os
@@ -62,6 +65,7 @@ def stub_ruff_env(tmp_path, check_exit=0, format_exit=0):
     stub = bin_dir / "ruff"
     stub.write_text(
         "#!/bin/sh\n"
+        'printf \'%s\\n\' "$*" >> "$RUFF_STUB_LOG"\n'
         'for arg in "$@"; do\n'
         '  if [ "$arg" = "check" ]; then\n'
         f"    exit {check_exit}\n"
@@ -83,6 +87,8 @@ def stub_ruff_env(tmp_path, check_exit=0, format_exit=0):
     env = dict(os.environ)
     env["PATH"] = f"{bin_dir}:{env.get('PATH', '/usr/bin:/bin')}"
     env["HOME"] = str(home)
+    env["RUFF_STUB_LOG"] = str(tmp_path / "ruff-stub.log")
+    env.pop("RUFF_FORMAT_ENFORCE", None)
     return env, workspace, home
 
 
@@ -121,7 +127,7 @@ CONFIG_BRANCHES = {
 
 @pytest.mark.parametrize("branch", sorted(CONFIG_BRANCHES))
 def test_format_problems_fail_the_build(tmp_path, branch):
-    """A failing format check is blocking, in every config branch."""
+    """A failing format check is blocking by default, in every config branch."""
     seed, make_variables = CONFIG_BRANCHES[branch]
     env, workspace, home = stub_ruff_env(tmp_path, format_exit=1)
     seed(workspace, home)
@@ -133,28 +139,85 @@ def test_format_problems_fail_the_build(tmp_path, branch):
     assert "ERROR: Ruff format check failed" in result.stdout
 
 
-def test_check_failures_still_fail_the_build(tmp_path):
-    """A failing ruff check is blocking: the gate stops before the format step."""
-    env, workspace, _ = stub_ruff_env(tmp_path, check_exit=1)
+@pytest.mark.parametrize("branch", sorted(CONFIG_BRANCHES))
+def test_format_problems_warn_when_opted_out(tmp_path, branch):
+    """RUFF_FORMAT_ENFORCE=0 downgrades format failures to a warning."""
+    seed, make_variables = CONFIG_BRANCHES[branch]
+    env, workspace, home = stub_ruff_env(tmp_path, format_exit=1)
+    seed(workspace, home)
+
+    result = run_gate(env, workspace, *make_variables, "RUFF_FORMAT_ENFORCE=0")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "Would reformat: example.py" in result.stdout
+    assert "WARNING: Ruff format check failed" in result.stdout
+    assert "this does not fail the build" in result.stdout
+
+
+def test_format_opt_out_via_environment(tmp_path):
+    """The consumer path: RUFF_FORMAT_ENFORCE set as a CI environment variable.
+
+    Client repos run the gate through CI templates that call make without
+    variables, so the `?= 1` default must yield to the environment.
+    """
+    env, workspace, _ = stub_ruff_env(tmp_path, format_exit=1)
+    env["RUFF_FORMAT_ENFORCE"] = "0"
 
     result = run_gate(env, workspace)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "WARNING: Ruff format check failed" in result.stdout
+
+
+def test_empty_opt_out_value_still_enforces(tmp_path):
+    """An empty RUFF_FORMAT_ENFORCE (e.g. blank CI passthrough) must not
+    downgrade enforcement; only the explicit value 0 does."""
+    env, workspace, _ = stub_ruff_env(tmp_path, format_exit=1)
+
+    result = run_gate(env, workspace, "RUFF_FORMAT_ENFORCE=")
+
+    assert result.returncode != 0
+    assert "ERROR: Ruff format check failed" in result.stdout
+
+
+def test_custom_config_reaches_the_format_check(tmp_path):
+    """The explicit RUFF_CONFIG flag must reach the ruff format invocation,
+    not only ruff check."""
+    env, workspace, _ = stub_ruff_env(tmp_path)
+
+    result = run_gate(env, workspace, "RUFF_CONFIG=--config custom.toml")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    invocations = pathlib.Path(env["RUFF_STUB_LOG"]).read_text().splitlines()
+    assert any(
+        line.startswith("format --config custom.toml") for line in invocations
+    ), f"ruff format did not receive the custom config: {invocations}"
+
+
+@pytest.mark.parametrize("enforce", ["1", "0"])
+def test_check_failures_still_fail_the_build(tmp_path, enforce):
+    """A failing ruff check is blocking in every mode: the gate stops before
+    the format step."""
+    env, workspace, _ = stub_ruff_env(tmp_path, check_exit=1)
+
+    result = run_gate(env, workspace, f"RUFF_FORMAT_ENFORCE={enforce}")
 
     assert result.returncode != 0
     assert "ERROR: Ruff check failed" in result.stdout
     assert "Would reformat" not in result.stdout
 
 
-def test_every_format_invocation_fails_the_build():
-    """Catch a new config branch added without the blocking error handler.
+def test_every_format_invocation_handles_failure():
+    """Catch a new config branch added without the failure handler.
 
     The behavioral tests cover the branches that exist today; this tripwire
-    keeps a future branch from silently downgrading formatting to a warning.
+    keeps a future branch from silently ignoring format failures.
     """
     for line in target_recipe("linter-ruff-check").splitlines():
         if FORMAT_STEP in line:
-            assert '|| (echo "ERROR: Ruff format check failed" && exit 1)' in line, (
-                "every ruff format invocation must fail the build, "
-                f"not warn: {line.strip()}"
+            assert "|| $(RUFF_FORMAT_FAILURE)" in line, (
+                "every ruff format invocation must handle failure via "
+                f"RUFF_FORMAT_FAILURE: {line.strip()}"
             )
 
 
