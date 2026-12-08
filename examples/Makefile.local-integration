@@ -16,6 +16,7 @@ LINTER_RUN := podman run --rm $(LINTER_MOUNT) $(LINTER_IMAGE)
 # These can be overridden when calling make, e.g.:
 #   make linter-central RUFF_CONFIG="--config .ci/ruff.toml"
 RUFF_CONFIG ?=
+RUFF_FORMAT_ENFORCE ?=
 YAMLLINT_CONFIG ?=
 RENOVATE_CONFIG ?=
 
@@ -31,8 +32,8 @@ RENOVATE_CONFIG ?=
 #   make linter-central
 #
 # What happens:
-#   - Ruff uses ~/.config/linter/ruff.toml (line-length 120, E/F/I rules)
-#   - yamllint uses ~/.config/linter/yamllint.yaml (line-length 120 warning)
+#   - Ruff uses ~/.config/ruff.toml (E/F rules; formatting uses Ruff's defaults)
+#   - yamllint uses ~/.config/yamllint.yaml (line-length 120, warning level)
 #   - renovate auto-discovers or passes if none found
 
 # =============================================================================
@@ -78,16 +79,15 @@ RENOVATE_CONFIG ?=
 linter-central: ## Run all linters (ruff, yamllint, renovate-config-validator)
 	$(LINTER_RUN) make -f /home/linter/Makefile linter-central \
 		RUFF_CONFIG="$(RUFF_CONFIG)" \
+		RUFF_FORMAT_ENFORCE="$(RUFF_FORMAT_ENFORCE)" \
 		YAMLLINT_CONFIG="$(YAMLLINT_CONFIG)" \
 		RENOVATE_CONFIG="$(RENOVATE_CONFIG)"
 
 .PHONY: linter-ruff
-linter-ruff: ## Run only ruff linter
-	@if [ -n "$(RUFF_CONFIG)" ]; then \
-		$(LINTER_RUN) ruff $(RUFF_CONFIG) check .; \
-	else \
-		$(LINTER_RUN) ruff check .; \
-	fi
+linter-ruff: ## Run only ruff linter (check plus format check)
+	$(LINTER_RUN) make -f /home/linter/Makefile linter-ruff-check \
+		RUFF_CONFIG="$(RUFF_CONFIG)" \
+		RUFF_FORMAT_ENFORCE="$(RUFF_FORMAT_ENFORCE)"
 
 .PHONY: linter-yamllint
 linter-yamllint: ## Run only yamllint

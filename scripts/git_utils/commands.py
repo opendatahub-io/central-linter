@@ -21,11 +21,7 @@ def run_git_command(args: List[str], check: bool = True) -> Tuple[bool, str]:
     """
     try:
         result = subprocess.run(
-            args,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            check=check,
-            text=True
+            args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=check, text=True
         )
         return True, result.stdout
     except subprocess.CalledProcessError as e:
@@ -40,7 +36,9 @@ def configure_git_safe_directory() -> None:
 
     This is needed when the repo is mounted in a container with different ownership.
     """
-    run_git_command(["git", "config", "--global", "--add", "safe.directory", "*"], check=False)
+    run_git_command(
+        ["git", "config", "--global", "--add", "safe.directory", "*"], check=False
+    )
 
 
 def get_commits_in_range(base_sha: str) -> List[str]:
@@ -53,7 +51,9 @@ def get_commits_in_range(base_sha: str) -> List[str]:
     Returns:
         List of commit lines in format "SHA title"
     """
-    success, output = run_git_command(["git", "log", "--oneline", "--no-merges", f"{base_sha}.."])
+    success, output = run_git_command(
+        ["git", "log", "--oneline", "--no-merges", f"{base_sha}.."]
+    )
     if not success:
         logger.error("Failed to get commit list")
         sys.exit(1)
@@ -94,7 +94,9 @@ def get_commit_modified_files(commit_id: str) -> List[str]:
     Returns:
         List of file paths
     """
-    success, output = run_git_command(["git", "show", "--numstat", "--pretty=%n", commit_id])
+    success, output = run_git_command(
+        ["git", "show", "--numstat", "--pretty=%n", commit_id]
+    )
     if not success:
         logger.error(f"Failed to get modified files for {commit_id}")
         sys.exit(1)

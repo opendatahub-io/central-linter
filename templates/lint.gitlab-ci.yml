@@ -36,4 +36,6 @@ stages:
   before_script:
     - git config --global --add safe.directory $CI_PROJECT_DIR
   script:
+    # RUFF_FORMAT_ENFORCE=0 as a project CI variable downgrades ruff format
+    # failures to a warning while a repository catches up on formatting.
     - make -f $HOME/Makefile linter-ruff-check linter-yamllint linter-renovate linter-shellcheck linter-markdownlint

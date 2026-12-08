@@ -5,6 +5,7 @@ import sys
 
 try:
     from colorama import Fore, init
+
     init(autoreset=True)
     HAS_COLOR = True
 except ImportError:
@@ -19,7 +20,7 @@ def setup_logging() -> logging.Logger:
     if not logger.handlers:
         handler = logging.StreamHandler()
         handler.setLevel(logging.INFO)
-        formatter = logging.Formatter('%(message)s')
+        formatter = logging.Formatter("%(message)s")
         handler.setFormatter(formatter)
         logger.addHandler(handler)
 

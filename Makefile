@@ -9,7 +9,12 @@ CONTAINER_MANAGER ?= podman
 
 # Linter configuration
 RUFF_ARGS ?= check . --no-cache
+RUFF_FORMAT_ARGS ?= --check . --no-cache
 RUFF_CONFIG ?=
+# RUFF_FORMAT_ENFORCE=0 downgrades ruff format failures to a warning, e.g.
+# while a repository catches up on formatting. Only the explicit value 0
+# downgrades; unset, empty, or any other value enforces.
+RUFF_FORMAT_ENFORCE ?= 1
 
 YAMLLINT_ARGS ?= .
 YAMLLINT_CONFIG ?=
@@ -25,7 +30,7 @@ MARKDOWNLINT_CONFIG ?=
 help:
 	@echo "Available targets:"
 	@echo "  linter-central       - Run all linters (ruff, yamllint, renovate, mr-commit, shellcheck, markdownlint)"
-	@echo "  linter-ruff-check    - Run only ruff check"
+	@echo "  linter-ruff-check    - Run only ruff check and format check"
 	@echo "  linter-yamllint      - Run only yamllint"
 	@echo "  linter-renovate      - Run only renovate-config-validator"
 	@echo "  linter-mr-commit     - Run only MR/commit linter"
@@ -42,6 +47,16 @@ help:
 	@echo "  RENOVATE_CONFIG=path        - Custom renovate file (default: auto-discovery)"
 	@echo "  SHELLCHECK_ARGS=flags       - Additional shellcheck flags (default: --severity=warning)"
 	@echo "  MARKDOWNLINT_CONFIG=path    - Custom markdownlint config (e.g., .ci/markdownlint.yaml)"
+	@echo "  RUFF_FORMAT_ENFORCE=0       - Warn on unformatted files instead of failing the build"
+
+# Shell snippet run when the format check fails, chosen by RUFF_FORMAT_ENFORCE
+ifneq ($(RUFF_FORMAT_ENFORCE),0)
+  RUFF_FORMAT_FAILURE = (echo "ERROR: Ruff format check failed (run 'ruff format .' to fix)" && exit 1)
+  RUFF_FORMAT_PASSED = Ruff format check passed
+else
+  RUFF_FORMAT_FAILURE = echo "WARNING: Ruff format check failed (run 'ruff format .' to fix); this does not fail the build"
+  RUFF_FORMAT_PASSED = Ruff format check finished (non-blocking)
+endif
 
 linter-central: linter-ruff-check linter-yamllint linter-renovate linter-mr-commit linter-shellcheck linter-markdownlint
 	@echo ""
@@ -67,6 +82,25 @@ linter-ruff-check:
 		ruff $(RUFF_CONFIG) $(RUFF_ARGS) || (echo "ERROR: Ruff check failed" && exit 1); \
 	fi
 	@echo "Ruff check passed"
+	@echo ""
+	@echo "================================================================================"
+	@echo "Running ruff format --check..."
+	@echo "================================================================================"
+	@if [ -z "$(RUFF_CONFIG)" ]; then \
+		if [ ! -f ".ruff.toml" ] && [ ! -f "ruff.toml" ] && [ ! -f "pyproject.toml" ]; then \
+			if [ -f "$$HOME/.config/ruff.toml" ]; then \
+				echo "Using shared ruff config from container..."; \
+				ruff format $(RUFF_FORMAT_ARGS) --config $$HOME/.config/ruff.toml || $(RUFF_FORMAT_FAILURE); \
+			else \
+				ruff format $(RUFF_FORMAT_ARGS) || $(RUFF_FORMAT_FAILURE); \
+			fi; \
+		else \
+			ruff format $(RUFF_FORMAT_ARGS) || $(RUFF_FORMAT_FAILURE); \
+		fi; \
+	else \
+		ruff format $(RUFF_CONFIG) $(RUFF_FORMAT_ARGS) || $(RUFF_FORMAT_FAILURE); \
+	fi
+	@echo "$(RUFF_FORMAT_PASSED)"
 	@echo ""
 
 linter-yamllint:

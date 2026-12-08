@@ -4,9 +4,16 @@ import os
 from typing import Dict, List
 
 from config import (
-    CLOSING_PHRASE_PATTERN, ISSUE_TYPE_CHECK_PROJECT_KEYS, JIRA_ID_EXTRACT_PATTERN,
-    MergeRequestInfo, GitLabConfig, JiraConfig, POLICY_MESSAGE,
-    PROTECTED_ISSUE_TYPES, SKIP_ISSUE_TYPE_CHECK_LABEL, ValidationResult,
+    CLOSING_PHRASE_PATTERN,
+    ISSUE_TYPE_CHECK_PROJECT_KEYS,
+    JIRA_ID_EXTRACT_PATTERN,
+    MergeRequestInfo,
+    GitLabConfig,
+    JiraConfig,
+    POLICY_MESSAGE,
+    PROTECTED_ISSUE_TYPES,
+    SKIP_ISSUE_TYPE_CHECK_LABEL,
+    ValidationResult,
 )
 from log import logger
 from git_utils.commands import get_commit_info, get_commits_in_range
@@ -81,12 +88,12 @@ def validate_no_protected_type_closure(
         List of error messages (empty if no protected type closure patterns found)
     """
     # Skip when running outside MR pipeline
-    mr_title = os.getenv('CI_MERGE_REQUEST_TITLE')
+    mr_title = os.getenv("CI_MERGE_REQUEST_TITLE")
     if mr_title is None:
         return []
 
-    labels = os.getenv('CI_MERGE_REQUEST_LABELS', '')
-    label_list = [label.strip() for label in labels.split(',') if label.strip()]
+    labels = os.getenv("CI_MERGE_REQUEST_LABELS", "")
+    label_list = [label.strip() for label in labels.split(",") if label.strip()]
     if SKIP_ISSUE_TYPE_CHECK_LABEL in label_list:
         logger.warning(
             f"MR label '{SKIP_ISSUE_TYPE_CHECK_LABEL}' detected - skipping protected issue type check"
@@ -102,27 +109,26 @@ def validate_no_protected_type_closure(
         return []
 
     # Build list of (source, text) components to scan
-    mr_description = os.getenv('CI_MERGE_REQUEST_DESCRIPTION', '')
+    mr_description = os.getenv("CI_MERGE_REQUEST_DESCRIPTION", "")
     components = []
     if mr_title:
-        components.append(('MR title', mr_title))
+        components.append(("MR title", mr_title))
     if mr_description:
-        components.append(('MR description', mr_description))
+        components.append(("MR description", mr_description))
 
     # Gather commit messages
     commit_shas = get_mr_commits_from_api(config)
     if commit_shas is None:
         commit_lines = get_commits_in_range(config.base_sha)
         commit_shas = (
-            [line.split(' ')[0] for line in commit_lines]
-            if commit_lines else []
+            [line.split(" ")[0] for line in commit_lines] if commit_lines else []
         )
     for sha in commit_shas:
         commit = get_commit_info(sha)
         if commit.title:
-            components.append(('commit message', commit.title))
+            components.append(("commit message", commit.title))
         if commit.body.strip():
-            components.append(('commit message', commit.body))
+            components.append(("commit message", commit.body))
 
     # Scan each component for closing keyword + Jira ID patterns.
     found_ids: Dict[str, List[str]] = {}
@@ -131,7 +137,7 @@ def validate_no_protected_type_closure(
             ids = JIRA_ID_EXTRACT_PATTERN.findall(match.group(1))
             for jira_id in ids:
                 jira_id = jira_id.upper()
-                project_key = jira_id.split('-', 1)[0]
+                project_key = jira_id.split("-", 1)[0]
                 if project_key not in ISSUE_TYPE_CHECK_PROJECT_KEYS:
                     continue
                 locations = found_ids.setdefault(jira_id, [])
@@ -146,7 +152,7 @@ def validate_no_protected_type_closure(
     for jira_id in sorted(found_ids):
         issue_type = get_jira_issue_type(jira_id, jira_config)
         if issue_type and issue_type.lower() in PROTECTED_ISSUE_TYPES:
-            locations = ', '.join(found_ids[jira_id])
+            locations = ", ".join(found_ids[jira_id])
             errors.append(
                 f"ERROR: Closing keyword found with {issue_type} ticket {jira_id} (in {locations}).\n"
                 f"Merging this MR would auto-transition {issue_type} {jira_id} to 'Done' in Jira.\n"
