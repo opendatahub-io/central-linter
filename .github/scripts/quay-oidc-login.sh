@@ -6,7 +6,7 @@ set -euo pipefail
 : "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:?Must run inside GitHub Actions with id-token: write}"
 : "${ACTIONS_ID_TOKEN_REQUEST_URL:?Must run inside GitHub Actions with id-token: write}"
 
-OIDC_TOKEN=$(curl -sSf \
+OIDC_TOKEN=$(curl -sSf --get --data-urlencode 'audience=quay' \
   -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
   "${ACTIONS_ID_TOKEN_REQUEST_URL}" | jq -r .value)
 echo "::add-mask::${OIDC_TOKEN}"
